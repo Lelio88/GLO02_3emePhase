@@ -2,7 +2,10 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { importer } from './importer.js';
 import { ErreurDonnees, ErreurUsage } from './erreurs.js';
-import { resoudreDomaines } from './domaines/domaines.js';
+import { resoudreDomaines, trouverDomaine, domainesDe } from './domaines/domaines.js';
+import { regrouperParProspect } from './historique/suivi.js';
+import { trierFichesDoublon } from './doublons.js';
+import { exporterContacts } from './exporter.js';
 import { consulterSuivi, formaterSuivi } from './historique/suivi.js';
 import { construireChronologie, formaterChronologie, lireDateCLI } from './historique/chronologie.js';
 
@@ -40,6 +43,37 @@ export async function commandeChronologie({ base, prospect, domaine, du, au }) {
     };
     const fiches = await chargerFichesBase(base);
     return { sortie: formaterChronologie(construireChronologie(fiches, filtres)), code: 0 };
+}
+
+const CODE_ANNULATION = 3;
+const APERCU_NOMS = 3;
+
+/**
+ * Exporte les prospects des domaines demandés : aperçu, confirmation (refus par
+ * défaut), écriture, bilan. Une seule carte par prospect. La base n'est pas modifiée.
+ * `demander` et `ecrire` sont injectés (saisie et affichage) ; `fiches` évite de relire la base.
+ */
+export async function commandeExporter({ base, domaine, sortie, demander, ecrire = console.log, fiches }) {
+    if (!domaine?.length) throw new ErreurUsage('Option --domaine requise : indiquer le domaine à exporter.');
+    if (!sortie) throw new ErreurUsage('Option --sortie requise : indiquer le fichier .vcf à écrire.');
+    const domaines = resoudreDomaines(domaine);
+
+    const toutes = fiches ?? await chargerFichesBase(base);
+    const choisies = toutes.filter((f) => domainesDe(f).some((d) => trouverDomaine(d) && domaines.includes(trouverDomaine(d))));
+    const cartes = [...regrouperParProspect(choisies).values()].map((groupe) => trierFichesDoublon(groupe)[0]);
+
+    const noms = cartes.slice(0, APERCU_NOMS).map((c) => `${c.prenom} ${c.nom}`.trim());
+    const suite = cartes.length > APERCU_NOMS ? ', …' : '';
+    ecrire(`${cartes.length} carte(s) à exporter vers ${sortie} : ${noms.join(', ')}${suite}`);
+
+    const reponse = String(demander('Confirmer l\'export ? [o/N] ') ?? '').trim();
+    if (!/^(o|oui|y|yes)$/i.test(reponse)) {
+        return { sortie: 'Export annulé : aucun fichier écrit.', code: CODE_ANNULATION };
+    }
+
+    const code = await exporterContacts(cartes, sortie);
+    if (code !== 0) throw new ErreurDonnees(`Écriture impossible : ${sortie}`);
+    return { sortie: `Export terminé : ${cartes.length} carte(s) écrite(s) dans ${sortie}`, code: 0 };
 }
 
 /** Affiche le résultat ou l'erreur et positionne le code de retour (5.1) */

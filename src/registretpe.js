@@ -8,7 +8,7 @@ import { StockageTemporaire } from './stockage.js'; // Stockage tampon des conta
 import { associerDomaines, formaterRecapitulatif } from './domaines/associerDomaines.js'; // Rattachement aux domaines et affichage récapitulatif
 import { creerQuestionneurConsole, estInteractif } from './domaines/questionnaire.js'; // Saisie interactive console et détection du mode interactif
 import { resoudreDomaines } from './domaines/domaines.js'; // Validation et résolution des noms de domaines
-import { executer, commandeSuivi, commandeChronologie } from './commandes.js'; // Exécuteur de commandes et handlers suivi / chronologie
+import { executer, commandeSuivi, commandeChronologie, commandeExporter } from './commandes.js'; // Exécuteur de commandes et handlers suivi / chronologie
 
 import { consulter, filtrer } from './consulter.js'; // Consultation et filtrage de la base
 import { detecterDoublonsImport, demanderActionDoublon } from './doublons.js'; // Détection et arbitrage interactif des doublons
@@ -46,26 +46,16 @@ cli
         process.exitCode = code;
     })
 
-    .command('exporter', "Exporter le fichier à l'index <index>") // Déclare la sous-commande exporter
-	.argument('index', "L'index du fichier à exporter dans le stockage") // Index cible dans le stockage temporaire
-	.option('--aide', 'donne plus d info sur la commande', { validator : cli.BOOLEAN, default: false }) // Option d'aide locale
-    .action(async({args, options, logger}) => {
-		if (options.aide === true){
-            console.log('exporter <index du fichier à exporter>'); // Affiche l'aide de la commande exporter
-        } else {
-             do{
-                args.index = prompt("Entrez l'index du contact que vous souhaitez exporter :");
-
-                const code  = await exporter(stockage.lister()[parseInt(args.index)]);
-
-                process.exitCode = code;
-
-
-            }while(process.exitCode != 0);
-        }
-
-
-    })
+    .command('exporter', "Exporter les prospects d'un domaine vers un fichier vCard")
+	.option('--domaine <nom>', 'Domaine à exporter (répétable)')
+	.option('--sortie <fichier>', 'Fichier .vcf à écrire')
+	.option('--base <dossier>', 'Répertoire BaseProspect', { default: './data_SujetB' })
+    .action(({ options }) => executer(() => commandeExporter({
+        base: options.base,
+        domaine: options.domaine,
+        sortie: options.sortie,
+        demander: (question) => prompt(question),
+    })))
 
     .command('consulter', 'Comme son nom l indique') 
     .argument('[chemin]', 'Chemin du dossier à consulter') 
