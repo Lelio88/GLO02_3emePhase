@@ -41,6 +41,17 @@ await exporter(stockage.contacts[0]);
   * `code` : `0` si aucune erreur, `1` si erreur durant la préparation du contenu, et `2` si erreur pendant la création du fichier.
 * Elle produit un fichier `export_aaaammjj.vcf` qui contient la carte de contact sous le format vCard
 
+### Commande `exporter`
+
+```
+node src/registretpe.js exporter --domaine "Portiques de sécurité" --sortie export.vcf [--base ./data_SujetB]
+```
+
+* `--domaine` (répétable) et `--sortie` sont obligatoires ; un domaine inconnu est refusé (code `1`) avec la liste valide.
+* Affiche le nombre de cartes et les trois premiers noms, puis demande confirmation (réponse par défaut : non).
+* Une seule carte par prospect, même avec plusieurs fiches ; fichier vCard 4.0, UTF-8, fins de ligne CRLF, lignes ≤ 75 octets, sans `REV`.
+* Codes : `0` export écrit, `1` option manquante ou domaine inconnu, `2` écriture impossible, `3` export refusé. La base n'est jamais modifiée.
+
 ### Le stockage
 
 Un nouveau stockage est créé à **chaque appel** d'`importer`. Pour accumuler plusieurs appels, il faut réutiliser le même objet :
@@ -80,7 +91,7 @@ Le code de F-02 est regroupé dans `src/domaines/`, celui de F-07 et F-08 dans `
 |`src/stockage.js`|stockage temporaire en mémoire|
 |`src/vcardParser.js`|lecture des fichiers vCard|
 |`src/bpParser.js`|lecture des fichiers BaseProspect|
-|`src/exporter.js`|exporte le contact passé en argument vers un fichier .vcf|
+|`src/exporter.js`|écrit des contacts en vCard 4.0 (CRLF, lignes pliées à 75 octets)|
 |`src/doublons.js`|gère le traitement des doublons à l'importation et dans le stockage|
 |`src/menu.js`|commande line interface (cli)|
 |`src/registretpe.js`|CLI (Caporal) : déclaration des commandes|
