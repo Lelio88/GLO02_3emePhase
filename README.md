@@ -41,6 +41,15 @@ await exporter(stockage.contacts[0]);
   * `code` : `0` si aucune erreur, `1` si erreur durant la préparation du contenu, et `2` si erreur pendant la création du fichier.
 * Elle produit un fichier `export_aaaammjj.vcf` qui contient la carte de contact sous le format vCard
 
+### Commande `importer`
+
+```
+node src/registretpe.js importer <fichier> [--domaine <nom>]
+```
+
+* Affiche le bilan de lecture, puis demande confirmation (réponse par défaut : non).
+* Un refus ne conserve aucun contact et rend le code `3` ; `2` si aucun fichier n'est lisible.
+
 ### Commande `exporter`
 
 ```

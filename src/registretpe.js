@@ -2,13 +2,10 @@ import pkg from '@caporal/core'; // Importe le module Caporal pour construire la
 const { Program } = pkg; 
 const cli = new Program(); // Crée l'instance principale de l'application en ligne de commande
 
-import { importer, formaterBilan } from './importer.js'; // Fonctions d'import de fichiers et de formatage du bilan
 import { StockageTemporaire } from './stockage.js'; // Stockage tampon des contacts importés
 
-import { associerDomaines, formaterRecapitulatif } from './domaines/associerDomaines.js'; // Rattachement aux domaines et affichage récapitulatif
 import { creerQuestionneurConsole, estInteractif } from './domaines/questionnaire.js'; // Saisie interactive console et détection du mode interactif
-import { resoudreDomaines } from './domaines/domaines.js'; // Validation et résolution des noms de domaines
-import { executer, commandeSuivi, commandeChronologie, commandeExporter } from './commandes.js'; // Exécuteur de commandes et handlers suivi / chronologie
+import { executer, commandeSuivi, commandeChronologie, commandeExporter, commandeImporter } from './commandes.js'; // Exécuteur de commandes et handlers suivi / chronologie
 
 import { consulter, filtrer } from './consulter.js'; // Consultation et filtrage de la base
 import { detecterDoublonsImport, demanderActionDoublon } from './doublons.js'; // Détection et arbitrage interactif des doublons
@@ -31,19 +28,14 @@ cli
             return;
         }
 
-        // Importe le fichier dans le stockage temporaire et récupère le bilan ainsi que le code retour
-        const { rapports, code } = await importer(args.file, { stockage });
-        console.log(formaterBilan(rapports));
-
-        // Associe les contacts importés aux domaines
-        const { retenus, ignores, recap } = await associerDomaines(stockage.lister(), {
-            domaines: resoudreDomaines(options.domaine),
-            demander: estInteractif() ? creerQuestionneurConsole(prompt) : null,
-        });
-        console.log(formaterRecapitulatif(recap, ignores));
-
-        
-        process.exitCode = code;
+        await executer(() => commandeImporter({
+            fichier: args.file,
+            domaine: options.domaine,
+            stockage,
+            demander: (question) => prompt(question),
+            questionneur: creerQuestionneurConsole(prompt),
+            interactif: estInteractif(),
+        }));
     })
 
     .command('exporter', "Exporter les prospects d'un domaine vers un fichier vCard")
