@@ -48,6 +48,16 @@ export async function commandeChronologie({ base, prospect, domaine, du, au }) {
 const CODE_ANNULATION = 3;
 const APERCU_NOMS = 3;
 
+/** Pour l'export, un domaine inexistant est une erreur de données (code 2) : le message liste les domaines valides. */
+function resoudrePourExport(domaine) {
+    try {
+        return resoudreDomaines(domaine);
+    } catch (e) {
+        if (e instanceof ErreurUsage) throw new ErreurDonnees(e.message);
+        throw e;
+    }
+}
+
 /**
  * Exporte les prospects des domaines demandés : aperçu, confirmation (refus par
  * défaut), écriture, bilan. Une seule carte par prospect. La base n'est pas modifiée.
@@ -56,7 +66,7 @@ const APERCU_NOMS = 3;
 export async function commandeExporter({ base, domaine, sortie, demander, ecrire = console.log, fiches }) {
     if (!domaine?.length) throw new ErreurUsage('Option --domaine requise : indiquer le domaine à exporter.');
     if (!sortie) throw new ErreurUsage('Option --sortie requise : indiquer le fichier .vcf à écrire.');
-    const domaines = resoudreDomaines(domaine);
+    const domaines = resoudrePourExport(domaine);
 
     const toutes = fiches ?? await chargerFichesBase(base);
     const choisies = toutes.filter((f) => domainesDe(f).some((d) => trouverDomaine(d) && domaines.includes(trouverDomaine(d))));

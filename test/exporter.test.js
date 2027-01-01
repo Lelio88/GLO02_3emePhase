@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { exporterContacts, plierLigne } from '../src/exporter.js';
 import { lireVcard } from '../src/vcardParser.js';
 import { commandeExporter } from '../src/commandes.js';
-import { ErreurUsage } from '../src/erreurs.js';
+import { ErreurUsage, ErreurDonnees } from '../src/erreurs.js';
 
 const DOMAINE = 'Portiques de sécurité';
 
@@ -162,10 +162,13 @@ describe('commandeExporter', () => {
         assert.equal(await existe(sortie), false);
     });
 
-    it('un domaine inconnu est refusé avec la liste valide (code 1)', async () => {
+    it('un domaine inconnu est refusé avec la liste valide, sans question ni fichier (code 2)', async () => {
+        let questions = 0;
         await assert.rejects(
-            commandeExporter({ base, domaine: 'Inconnu', sortie, demander: oui }),
-            (e) => e instanceof ErreurUsage && e.code === 1 && e.message.includes('Portiques de sécurité'),
+            commandeExporter({ base, domaine: 'Inconnu', sortie, demander: () => { questions += 1; return 'o'; } }),
+            (e) => e instanceof ErreurDonnees && e.code === 2 && e.message.includes('Inconnu') && e.message.includes('Portiques de sécurité'),
         );
+        assert.equal(questions, 0);
+        assert.equal(await existe(sortie), false);
     });
 });
