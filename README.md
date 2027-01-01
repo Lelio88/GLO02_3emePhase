@@ -47,11 +47,11 @@ await exporter(stockage.contacts[0]);
 node src/registretpe.js exporter --domaine "Portiques de sécurité" --sortie export.vcf [--base ./data_SujetB]
 ```
 
-* `--domaine` (répétable) et `--sortie` sont obligatoires ; un domaine inconnu est refusé (code `1`) avec la liste valide.
+* `--domaine` (répétable) et `--sortie` sont obligatoires ; un domaine inconnu est refusé (code `2`) avec la liste valide des domaines.
 * Affiche le nombre de cartes et les trois premiers noms, puis demande confirmation (réponse par défaut : non).
 * Une seule carte par prospect, même présent dans plusieurs domaines : `CATEGORIES` liste alors les domaines exportés auxquels il appartient, séparés par une virgule.
 * Format : fichier vCard 4.0, UTF-8, fins de ligne CRLF, lignes ≤ 75 octets, sans `REV`.
-* Codes : `0` export écrit, `1` option manquante ou domaine inconnu, `2` écriture impossible, `3` export refusé. La base n'est jamais modifiée.
+* Codes : `0` export écrit, `1` option manquante ou sélection vide, `2` domaine inconnu ou écriture impossible, `3` export refusé. La base n'est jamais modifiée.
 
 ### Le stockage
 
