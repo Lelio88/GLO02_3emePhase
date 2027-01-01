@@ -17,15 +17,17 @@ import { writeFile } from 'node:fs/promises';
 const FIN_LIGNE = '\r\n';
 const LIMITE_OCTETS = 75;
 
+/** 0612345678 → « +33 6 12 34 56 78 » ; toute autre valeur est écrite telle quelle. */
 function formatTel(tel) {
-    let tempText = `+33 ${tel.slice(1,2)}`;
-    let textLeft = tel.slice(2);
-    for (let i = 1; i < tel.length; i+=2) {
-        tempText += " ";
-        tempText += textLeft.slice(0, 2);
-        textLeft = textLeft.slice(2);
-    }
-    return tempText
+    if (!/^0\d{9}$/.test(tel)) return tel;
+    return `+33 ${tel[1]} ${tel.slice(2).match(/../g).join(' ')}`;
+}
+
+/** Échappe une valeur vCard : `\` et `,` toujours, `;` seulement dans un composant (N, ORG), retour ligne en `\n`. */
+function echapper(valeur, { composant = false } = {}) {
+    let v = String(valeur ?? '').replaceAll('\\', '\\\\').replaceAll(',', '\\,').replace(/\r?\n/g, '\\n');
+    if (composant) v = v.replaceAll(';', '\\;');
+    return v;
 }
 
 /** Plie une ligne logique en lignes physiques de 75 octets au plus (suite : CRLF + espace). */
@@ -50,23 +52,25 @@ export function plierLigne(ligne) {
     return physiques.join(FIN_LIGNE);
 }
 
-/** Échappe une valeur d'une liste vCard : la virgule sépare les valeurs. */
-const echapperValeur = (v) => String(v).replaceAll('\\', '\\\\').replaceAll(',', '\\,');
-
 function contactToText(contact) {
+    const nomComplet = [contact.prenom, contact.nom].filter(Boolean).join(' ');
     const lignes = [
         'BEGIN:VCARD',
         'VERSION:4.0',
-        `FN:${contact.prenom} ${contact.nom}`,
-        `N:${contact.nom};${contact.prenom};;;`,
-        `ORG:${contact.entreprise}`,
-        `TITLE:${contact.fonction}`,
-        `EMAIL:${contact.email}`,
-        `TEL;PREF=1:${formatTel(contact.telephone1)}`,
+        `FN:${echapper(nomComplet)}`,
+        `N:${echapper(contact.nom, { composant: true })};${echapper(contact.prenom, { composant: true })};;;`,
     ];
-    if (contact.telephone2) lignes.push(`TEL:${formatTel(contact.telephone2)}`);
-    if (contact.categories?.length) lignes.push(`CATEGORIES:${contact.categories.map(echapperValeur).join(',')}`);
-    lignes.push(`NOTE:${contact.remarque}`, 'END:VCARD');
+    // Les propriétés vides sont omises : « NOTE: » ou « TEL: » vides ne disent rien.
+    const ajouter = (ligne, valeur) => { if (valeur) lignes.push(ligne); };
+    ajouter(`ORG:${echapper(contact.entreprise, { composant: true })}`, contact.entreprise);
+    ajouter(`TITLE:${echapper(contact.fonction)}`, contact.fonction);
+    ajouter(`EMAIL:${contact.email}`, contact.email);
+    ajouter(`TEL;PREF=1:${formatTel(contact.telephone1)}`, contact.telephone1);
+    ajouter(`TEL:${formatTel(contact.telephone2)}`, contact.telephone2);
+    // CATEGORIES : une valeur par domaine, séparées par une virgule (la virgule d'un nom est échappée)
+    ajouter(`CATEGORIES:${(contact.categories ?? []).map((d) => echapper(d)).join(',')}`, contact.categories?.length);
+    ajouter(`NOTE:${echapper(contact.remarque)}`, contact.remarque);
+    lignes.push('END:VCARD');
 
     return lignes.map(plierLigne).join(FIN_LIGNE) + FIN_LIGNE;
 }
