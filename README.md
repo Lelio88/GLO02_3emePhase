@@ -60,6 +60,7 @@ node src/registretpe.js exporter --domaine "Portiques de sécurité" --sortie ex
 * Affiche le nombre de cartes et les trois premiers noms, puis demande confirmation (réponse par défaut : non).
 * Une seule carte par prospect, même présent dans plusieurs domaines : `CATEGORIES` liste alors les domaines exportés auxquels il appartient, séparés par une virgule.
 * Format : fichier vCard 4.0, UTF-8, fins de ligne CRLF, lignes ≤ 75 octets, sans `REV`.
+* Les propriétés vides ne sont pas écrites, `,` `;` et `\` sont échappés : le fichier se réimporte sans rejet ni avertissement, avec les mêmes contacts.
 * Codes : `0` export écrit, `1` option manquante ou sélection vide, `2` domaine inconnu ou écriture impossible, `3` export refusé. La base n'est jamais modifiée.
 
 ### Le stockage
