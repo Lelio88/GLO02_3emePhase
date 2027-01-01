@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { importer } from './importer.js';
+import { importer, formaterBilan } from './importer.js';
+import { associerDomaines, formaterRecapitulatif } from './domaines/associerDomaines.js';
 import { ErreurDonnees, ErreurUsage } from './erreurs.js';
 import { resoudreDomaines, trouverDomaine, domainesDe } from './domaines/domaines.js';
 import { regrouperParProspect } from './historique/suivi.js';
@@ -46,6 +47,31 @@ export async function commandeChronologie({ base, prospect, domaine, du, au }) {
 }
 
 const CODE_ANNULATION = 3;
+
+/** Confirmation : seule une réponse positive explicite compte, vide ou autre = non. */
+const estConfirme = (reponse) => /^(o|oui|y|yes)$/i.test(String(reponse ?? '').trim());
+
+/**
+ * Importe `fichier` dans `stockage`, affiche le bilan, puis demande confirmation (défaut : non).
+ * Un refus vide le stockage et rend le code 3 ; rien n'est conservé ni rattaché à un domaine.
+ * `demander`, `questionneur`, `interactif` et `ecrire` sont injectés (saisie et affichage).
+ */
+export async function commandeImporter({ fichier, domaine, stockage, demander, questionneur = null, interactif = false, ecrire = console.log }) {
+    const { rapports, code } = await importer(fichier, { stockage });
+    ecrire(formaterBilan(rapports));
+    if (code !== 0) return { sortie: 'Aucun contact importé.', code };
+
+    if (!estConfirme(demander('Confirmer l\'import ? [o/N] '))) {
+        stockage.transmettre();
+        return { sortie: 'Import annulé : aucun contact conservé.', code: CODE_ANNULATION };
+    }
+
+    const { ignores, recap } = await associerDomaines(stockage.lister(), {
+        domaines: resoudreDomaines(domaine),
+        demander: interactif ? questionneur : null,
+    });
+    return { sortie: formaterRecapitulatif(recap, ignores), code };
+}
 const APERCU_NOMS = 3;
 
 /** Pour l'export, un domaine inexistant est une erreur de données (code 2) : le message liste les domaines valides. */
@@ -83,8 +109,7 @@ export async function commandeExporter({ base, domaine, sortie, demander, ecrire
     const suite = cartes.length > APERCU_NOMS ? ', …' : '';
     ecrire(`${cartes.length} carte(s) à exporter vers ${sortie} : ${noms.join(', ')}${suite}`);
 
-    const reponse = String(demander('Confirmer l\'export ? [o/N] ') ?? '').trim();
-    if (!/^(o|oui|y|yes)$/i.test(reponse)) {
+    if (!estConfirme(demander('Confirmer l\'export ? [o/N] '))) {
         return { sortie: 'Export annulé : aucun fichier écrit.', code: CODE_ANNULATION };
     }
 
