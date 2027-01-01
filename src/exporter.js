@@ -8,7 +8,8 @@
  * Invariants : exporter n'écrit que le fichier de sortie, jamais la base.
  * Codes de retour : 0 succès, 1 erreur de préparation, 2 erreur d'écriture.
  *
- * exporterContacts(contacts, chemin) écrit une carte par contact.
+ * exporterContacts(contacts, chemin) écrit une carte par contact ; `contact.categories`
+ * (domaines) devient la propriété CATEGORIES.
  * exporter(contact) garde l'ancien usage : export_AAAAMMJJ.vcf, un seul contact.
  */
 import { writeFile } from 'node:fs/promises';
@@ -49,6 +50,9 @@ export function plierLigne(ligne) {
     return physiques.join(FIN_LIGNE);
 }
 
+/** Échappe une valeur d'une liste vCard : la virgule sépare les valeurs. */
+const echapperValeur = (v) => String(v).replaceAll('\\', '\\\\').replaceAll(',', '\\,');
+
 function contactToText(contact) {
     const lignes = [
         'BEGIN:VCARD',
@@ -61,6 +65,7 @@ function contactToText(contact) {
         `TEL;PREF=1:${formatTel(contact.telephone1)}`,
     ];
     if (contact.telephone2) lignes.push(`TEL:${formatTel(contact.telephone2)}`);
+    if (contact.categories?.length) lignes.push(`CATEGORIES:${contact.categories.map(echapperValeur).join(',')}`);
     lignes.push(`NOTE:${contact.remarque}`, 'END:VCARD');
 
     return lignes.map(plierLigne).join(FIN_LIGNE) + FIN_LIGNE;

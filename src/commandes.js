@@ -60,7 +60,10 @@ export async function commandeExporter({ base, domaine, sortie, demander, ecrire
 
     const toutes = fiches ?? await chargerFichesBase(base);
     const choisies = toutes.filter((f) => domainesDe(f).some((d) => trouverDomaine(d) && domaines.includes(trouverDomaine(d))));
-    const cartes = [...regrouperParProspect(choisies).values()].map((groupe) => trierFichesDoublon(groupe)[0]);
+    const cartes = [...regrouperParProspect(choisies).values()].map((groupe) => ({
+        ...trierFichesDoublon(groupe)[0],
+        categories: domaines.filter((d) => groupe.some((f) => domainesDe(f).some((x) => trouverDomaine(x) === d))),
+    }));
 
     const noms = cartes.slice(0, APERCU_NOMS).map((c) => `${c.prenom} ${c.nom}`.trim());
     const suite = cartes.length > APERCU_NOMS ? ', …' : '';
