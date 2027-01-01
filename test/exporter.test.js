@@ -148,6 +148,20 @@ describe('commandeExporter', () => {
         assert.equal(await existe(sortie), false);
     });
 
+    it('une sélection vide n\'écrit rien, ne demande rien et rend le code 1 avec un message explicite', async () => {
+        let questions = 0;
+        await assert.rejects(
+            commandeExporter({
+                base, domaine: 'Comptabilité et gestion', sortie, ecrire: sansAffichage,
+                demander: () => { questions += 1; return 'o'; },
+                fiches: [fiche()],
+            }),
+            (e) => e instanceof ErreurUsage && e.code === 1 && /aucun contact/i.test(e.message) && e.message.includes('Comptabilité et gestion'),
+        );
+        assert.equal(questions, 0);
+        assert.equal(await existe(sortie), false);
+    });
+
     it('un domaine inconnu est refusé avec la liste valide (code 1)', async () => {
         await assert.rejects(
             commandeExporter({ base, domaine: 'Inconnu', sortie, demander: oui }),

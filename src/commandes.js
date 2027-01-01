@@ -65,6 +65,10 @@ export async function commandeExporter({ base, domaine, sortie, demander, ecrire
         categories: domaines.filter((d) => groupe.some((f) => domainesDe(f).some((x) => trouverDomaine(x) === d))),
     }));
 
+    if (!cartes.length) {
+        throw new ErreurUsage(`Aucun contact pour les filtres sélectionnés : ${domaines.map((d) => `« ${d} »`).join(', ')}. Aucun fichier écrit.`);
+    }
+
     const noms = cartes.slice(0, APERCU_NOMS).map((c) => `${c.prenom} ${c.nom}`.trim());
     const suite = cartes.length > APERCU_NOMS ? ', …' : '';
     ecrire(`${cartes.length} carte(s) à exporter vers ${sortie} : ${noms.join(', ')}${suite}`);
