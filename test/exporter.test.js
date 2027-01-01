@@ -4,6 +4,7 @@ import { mkdtemp, rm, readFile, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exporterContacts, plierLigne } from '../src/exporter.js';
+import { lireVcard } from '../src/vcardParser.js';
 import { commandeExporter } from '../src/commandes.js';
 import { ErreurUsage } from '../src/erreurs.js';
 
@@ -100,6 +101,35 @@ describe('commandeExporter', () => {
         assert.equal(code, 0);
         const texte = await readFile(sortie, 'utf8');
         assert.equal(texte.match(/BEGIN:VCARD/g).length, 2);
+    });
+
+    it('un prospect présent dans deux domaines donne une carte avec CATEGORIES des deux domaines', async () => {
+        const { code } = await commandeExporter({
+            base, domaine: [DOMAINE, 'Boissons et fontaine à eau'], sortie, demander: oui, ecrire: sansAffichage,
+            fiches: [
+                fiche({ domaine: DOMAINE }),
+                fiche({ domaine: 'Boissons et fontaine à eau' }),
+                fiche({ nom: 'Seul', email: 's@x.fr', domaine: 'Boissons et fontaine à eau' }),
+                fiche({ nom: 'Hors', email: 'h@x.fr', domaine: 'Transport (fret et express)' }),
+            ],
+        });
+        assert.equal(code, 0);
+        const texte = await readFile(sortie, 'utf8');
+        assert.equal(texte.match(/BEGIN:VCARD/g).length, 2);
+        assert.match(texte, /^CATEGORIES:Portiques de sécurité,Boissons et fontaine à eau\r$/m);
+        assert.match(texte, /^CATEGORIES:Boissons et fontaine à eau\r$/m);
+    });
+
+    it('échappe la virgule d\'un nom de domaine et se relit à l\'import', async () => {
+        const vehicules = 'Véhicules Utilitaires Légers, Transport';
+        await commandeExporter({
+            base, domaine: vehicules, sortie, demander: oui, ecrire: sansAffichage,
+            fiches: [fiche({ domaine: vehicules })],
+        });
+        const texte = await readFile(sortie, 'utf8');
+        assert.match(texte, /^CATEGORIES:Véhicules Utilitaires Légers\\, Transport\r$/m);
+        const { contacts } = lireVcard(texte);
+        assert.deepEqual(contacts[0].categories, [vehicules]);
     });
 
     it('ne conserve que le domaine demandé', async () => {
